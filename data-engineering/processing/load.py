@@ -159,5 +159,10 @@ def load_all():
     return stats
 
 
+def raw_inventory():
+    """(folder, number of *.json files) for every source folder the loader scans."""
+    return [(folder, len(glob.glob(f"data/raw/{folder}/*.json"))) for folder, _g, _f in SOURCES]
+
+
 if __name__ == "__main__":
     load_all()
