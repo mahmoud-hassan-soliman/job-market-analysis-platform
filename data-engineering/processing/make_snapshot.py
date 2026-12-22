@@ -1,0 +1,85 @@
+"""Build a fixed raw snapshot (N records per source) with a manifest, and verify it.
+  python -m processing.make_snapshot --build  [--per-source 10] [--out data/snapshot/2026-12-22]
+  python -m processing.make_snapshot --verify [--out data/snapshot/2026-12-22]
+"""
+import argparse, datetime, hashlib, json, os, pathlib, sys
+from processing.load import connect, SOURCES
+
+SQL = """SELECT job_id, source, source_job_id, raw_ref, country FROM (
+  SELECT job_id, source, source_job_id, raw_ref, country,
+         row_number() OVER (PARTITION BY split_part(raw_ref, '/', 3) ORDER BY md5(job_id)) rn
+  FROM jobs
+  WHERE is_valid_for_analysis AND is_tech = 'tech' AND length(description) >= 100
+) t WHERE rn <= %s ORDER BY raw_ref, job_id"""
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def build(out, per):
+    getters = {folder: getter for folder, getter, _fn in SOURCES}
+    conn = connect(); cur = conn.cursor(); cur.execute(SQL, (per,)); rows = cur.fetchall(); conn.close()
+    cache, by = {}, {}
+    for job_id, source, sid, raw_ref, country in rows:
+        path, idx = raw_ref.rsplit("#", 1); idx = int(idx)
+        folder = pathlib.PurePosixPath(path).parent.name
+        if path not in cache:
+            with open(path, encoding="utf-8") as f:
+                cache[path] = getters[folder](json.load(f))
+        by.setdefault(folder, []).append((cache[path][idx], job_id, source, sid, raw_ref, country))
+    out = pathlib.Path(out)
+    files, records = [], []
+    for folder in sorted(by):
+        d = out / "raw" / folder; d.mkdir(parents=True, exist_ok=True)
+        fp = d / f"sample_{folder}.json"
+        items = by[folder]
+        fp.write_text(json.dumps([x[0] for x in items], ensure_ascii=False, indent=1), encoding="utf-8")
+        mt = [datetime.datetime.fromtimestamp(os.path.getmtime(x[4].rsplit("#", 1)[0]), datetime.timezone.utc).date().isoformat() for x in items]
+        files.append({"folder": folder, "file": str(fp.relative_to(out)), "sha256": sha256(fp),
+                      "records": len(items), "bytes": fp.stat().st_size,
+                      "source_files_modified_utc": [min(mt), max(mt)],
+                      "countries": {c or "unknown": sum(1 for x in items if x[5] == c) for c in {x[5] for x in items}}})
+        for i, (_r, job_id, source, sid, raw_ref, country) in enumerate(items):
+            records.append({"job_id": job_id, "source": source, "source_job_id": sid, "country": country,
+                            "original_raw_ref": raw_ref, "sample_file": str(fp.relative_to(out)), "sample_index": i})
+    manifest = {"snapshot_id": out.name, "created_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                "selection": f"{per} per source folder; valid, tech, description >= 100 chars; order md5(job_id)",
+                "date_note": "source_files_modified_utc is the raw file modified date on disk, not the scrape timestamp",
+                "sharing_status": "team-internal only; not for GitHub or public sharing",
+                "files": files, "records": records}
+    (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"built {out}: {len(records)} records, {len(files)} files")
+
+
+def verify(out):
+    out = pathlib.Path(out); m = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    getters = {folder: getter for folder, getter, _fn in SOURCES}
+    ok = True
+    for fe in m["files"]:
+        fp = out / fe["file"]
+        n = len(getters[fe["folder"]](json.loads(fp.read_text(encoding="utf-8"))))
+        good = sha256(fp) == fe["sha256"] and n == fe["records"]
+        ok &= good
+        print(f"{'OK  ' if good else 'FAIL'} {fe['file']}: {n} records, sha256 {fe['sha256'][:12]}...")
+    ids = [r["job_id"] for r in m["records"]]
+    sids = {(r["source"], r["source_job_id"]) for r in m["records"]}
+    good = len(ids) == len(set(ids)) == len(sids) == sum(f["records"] for f in m["files"])
+    ok &= good
+    print(f"{'OK  ' if good else 'FAIL'} manifest: {len(ids)} records, distinct job_id {len(set(ids))}")
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--build", action="store_true"); ap.add_argument("--verify", action="store_true")
+    ap.add_argument("--per-source", type=int, default=10)
+    ap.add_argument("--out", default="data/snapshot/" + datetime.date.today().isoformat())
+    a = ap.parse_args()
+    if a.build: build(a.out, a.per_source)
+    elif a.verify: verify(a.out)
+    else: ap.error("use --build or --verify")
