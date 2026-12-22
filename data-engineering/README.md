@@ -60,3 +60,28 @@ To find the row of a raw record:
 `job_key` = `Country_Company_City_PostDate_SourceCode_SourceJobID`, for example `EG_valeo_cairo_20261009_In_4449647695`. Source codes: In (LinkedIn), WZ (Wuzzuf), BY (Bayt). Company and city are lowercase without spaces; missing parts are `unknown` / `nodate` / `XX`. It is a readable label: it can change if the company, city or post date is cleaned differently, so join other tables on `job_id`, not on `job_key`.
 
 The source id is kept exactly as the source gives it, so Wuzzuf keys also contain hyphens (UUID ids). Every other part is lowercase letters and digits.
+
+## Replay a saved snapshot (no token, no spend)
+
+How the snapshot was obtained: the 30 records in `data/snapshot/2026-12-22/` are original records
+from the Apify raw files we collected earlier (LinkedIn, Wuzzuf, Bayt). `processing/make_snapshot.py`
+picked 10 per source from valid, tech jobs with a description of at least 100 characters, ordered by
+md5(job_id), so the same 30 come out every time. `manifest.json` lists each file with its SHA-256
+and record count, and each job with its job_id and original position. The dates in the manifest are
+raw file dates on disk, not scrape dates.
+
+    python -m processing.make_snapshot --verify --out data/snapshot/2026-12-22
+    docker compose exec db psql -U jobs -d jobmarket -c "CREATE DATABASE jobmarket_demo"
+    docker compose exec -T db psql -U jobs -d jobmarket_demo < db/schema.sql
+    POSTGRES_DB=jobmarket_demo python run_pipeline.py --skip-collect --raw-dir data/snapshot/2026-12-22/raw
+
+Expected: 30 ingested, 30 stored, 0 exact duplicates, 0 rejected, exit code 0. The run stops with an
+error if the folder has files the manifest does not list, or lacks files it does. The 14-day freshness
+check is a warning in replay mode because a saved snapshot is old by design.
+
+## Live collection (separate, spends credit)
+
+Only with `--go`. Needs `APIFY_TOKEN` in `.env` (never committed). Default sources: linkedin, wuzzuf.
+Before spending, the run prints the plan and the maximum cost at listed prices (default plan about $2.31);
+`--cap`, `--roles` and `--window` lower it. Each run appends its time, cap, counts and estimated cost
+to `data/pipeline_runs.jsonl`; Apify's own run IDs are in the Apify Console run history.
