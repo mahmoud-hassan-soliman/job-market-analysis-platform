@@ -15,7 +15,8 @@ def test_city():
     assert normalize_city("") is None
 
 def test_country():
-    assert normalize_country("") == "EG"
+    assert normalize_country("") is None
+    assert normalize_country("", default="EG") == "EG"
     assert normalize_country("Egypt") == "EG"
 
 def test_dates():

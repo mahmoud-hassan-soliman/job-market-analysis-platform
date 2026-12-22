@@ -4,12 +4,12 @@ from datetime import datetime, timezone
 import psycopg2
 from psycopg2.extras import execute_values
 from dotenv import load_dotenv
-from processing.clean import normalize_city, normalize_country, parse_iso, from_unix, parse_arabic_relative
+from processing.clean import normalize_city, normalize_country, parse_iso, from_unix, parse_arabic_relative, date_with_note
 from processing.extra_sources import normalize_linkedin, normalize_bayt
 
 load_dotenv()
 
-COLUMNS = ["job_id", "source", "title", "company", "description", "posted_at",
+COLUMNS = ["job_id", "source", "title", "company", "description", "posted_at", "posted_at_note",
            "location_raw", "location_city", "country", "is_remote", "employment_type",
            "salary_min", "salary_max", "salary_period", "apply_link", "publisher",
            "source_skills", "career_level", "experience_years_min"]
@@ -53,14 +53,15 @@ def normalize_apify(j):
     types = j.get("jobTypes") or []
     wp = clean(j.get("workplace"))
     desc = "\n\n".join(x for x in (clean(j.get("description")), clean(j.get("requirements"))) if x)
+    posted, note = date_with_note(j.get("postedAt"), None, relative=False)
     return {
         "job_id": j.get("jobId"), "source": "apify_wuzzuf",
         "title": j.get("title"), "company": j.get("company"),
         "description": desc or None,
-        "posted_at": parse_iso(j.get("postedAt")),
+        "posted_at": posted, "posted_at_note": note,
         "location_raw": j.get("location"),
         "location_city": normalize_city(j.get("location")) or normalize_city(j.get("city")),
-        "country": normalize_country(j.get("country")),
+        "country": normalize_country(j.get("country"), default="EG"),  # Wuzzuf is an Egypt-only site
         "is_remote": None if not wp else wp == "Remote",
         "employment_type": types[0] if types else None,
         "salary_min": sal.get("min"), "salary_max": sal.get("max"),
@@ -149,7 +150,7 @@ DB_COLS = ["job_id", "source_job_id", "raw_ref", "job_key"] + COLUMNS[1:]
 def load_all():
     kept, stats = dedupe_by_source_id(read_raw())
     final = [(internal_id(r["source"], r["job_id"]), r["job_id"], r.get("raw_ref"), make_job_key(r),
-              *[r[c] for c in COLUMNS[1:]]) for r in kept]
+              *[r.get(c) for c in COLUMNS[1:]]) for r in kept]
     sets = ", ".join(f"{c}=EXCLUDED.{c}" for c in DB_COLS[1:])
     conn = connect()
     with conn, conn.cursor() as cur:

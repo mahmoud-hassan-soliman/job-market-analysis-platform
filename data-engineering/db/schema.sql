@@ -25,3 +25,5 @@ CREATE TABLE IF NOT EXISTS jobs (
     UNIQUE (source, source_job_id)
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_posted_at ON jobs (posted_at);
+
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS posted_at_note text;

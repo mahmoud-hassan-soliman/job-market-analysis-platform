@@ -1,6 +1,6 @@
 import re
 from processing.clean import (normalize_city, normalize_country, parse_iso,
-                              parse_relative_date, resolve_country)
+                              parse_relative_date, resolve_country, date_with_note)
 
 def _first_int(s):
     m = re.search(r"\d+", str(s or ""))
@@ -11,16 +11,17 @@ def _date(value, ref):
 
 def normalize_linkedin(r):
     ref = parse_iso(r.get("scrapedAt"))
+    posted, note = date_with_note(r.get("postedAt"), ref)
     return {
         "job_id": str(r.get("id") or ""),
         "source": "linkedin",
         "title": r.get("title"),
         "company": r.get("companyName"),
         "description": r.get("descriptionText"),
-        "posted_at": _date(r.get("postedAt"), ref),
+        "posted_at": posted, "posted_at_note": note,
         "location_raw": r.get("location"),
         "location_city": normalize_city(r.get("location")),
-        "country": resolve_country(r.get("location"), fallback=str(r.get("_search_country", "eg")).upper()),
+        "country": resolve_country(r.get("location"), fallback=normalize_country(r.get("_search_country"))),
         "is_remote": None,
         "employment_type": r.get("employmentType"),
         "salary_min": None, "salary_max": None, "salary_period": None,
@@ -33,16 +34,17 @@ def normalize_linkedin(r):
 
 def normalize_bayt(r):
     ref = parse_iso(r.get("scrapedAt"))
+    posted, note = date_with_note(r.get("postedAtRelative"), ref)
     return {
         "job_id": str(r.get("jobId") or ""),
         "source": "bayt",
         "title": r.get("title"),
         "company": r.get("company"),
         "description": r.get("listingSummary"),
-        "posted_at": parse_relative_date(r.get("postedAtRelative"), ref),
+        "posted_at": posted, "posted_at_note": note,
         "location_raw": r.get("location"),
         "location_city": normalize_city(r.get("location")),
-        "country": resolve_country(r.get("location"), fallback=str(r.get("_search_country", "eg")).upper()),
+        "country": resolve_country(r.get("location"), fallback=normalize_country(r.get("_search_country"))),
         "is_remote": None,
         "employment_type": r.get("jobType"),
         "salary_min": None, "salary_max": None, "salary_period": None,
