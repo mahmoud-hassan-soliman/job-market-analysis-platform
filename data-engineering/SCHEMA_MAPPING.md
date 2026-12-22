@@ -42,3 +42,14 @@ Set by our own rules, not by the source: `is_tech` and `class_basis` (`processin
 
 Known limits: Bayt descriptions are short summaries, so many are not enough for skill extraction; 200 dates are estimates; salary exists for Wuzzuf only; classification is unvalidated.
 Tests: `tests/test_normalize_contract.py` covers all three sources, an unknown country, invalid and missing dates, a missing description and a missing source ID or title.
+
+## Rejection codes (rows not stored)
+- `BAD_IDENTITY`: the row has no source ID (see the source ID row above). Check the raw ID field for that source.
+- `MISSING_TITLE`: the row has no title.
+Every rejected row is counted by code in the run report; nothing is dropped silently.
+
+## Classification (`is_tech`: tech, non_tech, unknown) and its rationale
+Rules live in `processing/classify.py`; the version is `RULE_VERSION`, stored per row in `class_rule_version`. `class_basis` says why:
+`title` (title matches only tech patterns, or only non-tech patterns), `title_conflict` (both match, result unknown), `description` (title neutral, 4 or more distinct tech terms),
+`description_no_tech_terms` (title neutral, long description with at most 1 tech term, result non_tech), `insufficient_info` (unknown).
+The search keyword is never used. These are rules, not a trained model, and they have not been checked against a labeled sample.

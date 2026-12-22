@@ -47,11 +47,22 @@ def build(out, per):
         for i, (_r, job_id, source, sid, raw_ref, country) in enumerate(items):
             records.append({"job_id": job_id, "source": source, "source_job_id": sid, "country": country,
                             "original_raw_ref": raw_ref, "sample_file": str(fp.relative_to(out)), "sample_index": i})
+    ids = [r["job_id"] for r in records]
+    conn = connect(); cur = conn.cursor()
+
+    def counts(col):
+        cur.execute(f"SELECT {col}, count(*) FROM jobs WHERE job_id = ANY(%s) GROUP BY 1 ORDER BY 1", (ids,))
+        return {str(k): v for k, v in cur.fetchall()}
+    summary = {"class_rule_version": counts("class_rule_version"), "is_tech": counts("is_tech"),
+               "class_basis": counts("class_basis"), "is_valid_for_analysis": counts("is_valid_for_analysis"),
+               "posted_at_note": counts("posted_at_note"), "country": counts("country")}
+    conn.close()
     manifest = {"snapshot_id": out.name, "created_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                 "selection": f"{per} per source folder; valid, tech, description >= 100 chars; order md5(job_id)",
                 "date_note": "source_files_modified_utc is the raw file modified date on disk, not the scrape timestamp",
                 "sharing_status": "team-internal only; not for GitHub or public sharing",
-                "files": files, "records": records}
+                "expected_replay": {"ingested": len(ids), "stored": len(ids), "exact_duplicates": 0, "rejected": {}},
+                "classification_and_validation": summary, "files": files, "records": records}
     (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"built {out}: {len(records)} records, {len(files)} files")
 

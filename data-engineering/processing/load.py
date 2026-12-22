@@ -123,15 +123,21 @@ def make_job_key(r):
                      date, SOURCE_CODE.get(r["source"], r["source"][:2].upper()), str(r["job_id"])])
 
 
+REJECT_HINTS = {
+    "BAD_IDENTITY": "the row has no source ID; check the raw ID field for this source (see SCHEMA_MAPPING.md)",
+    "MISSING_TITLE": "the row has no title; check the raw title field for this source",
+}
+
+
 def dedupe_by_source_id(rows):
     # same source + same source_job_id = same ad. Richer copy wins, later raw file wins ties.
     best, rejected = {}, Counter()
     for r in rows:
         if not r["job_id"]:
-            rejected["missing source_job_id"] += 1
+            rejected["BAD_IDENTITY"] += 1
             continue
         if not r["title"]:
-            rejected["missing title"] += 1
+            rejected["MISSING_TITLE"] += 1
             continue
         key = (r["source"], r["job_id"])
         size = len(r["description"] or "")
@@ -158,6 +164,8 @@ def load_all():
                             f"ON CONFLICT (job_id) DO UPDATE SET {sets}", final)
     stats["by_source"] = dict(Counter(r["source"] for r in kept))
     print(stats)
+    for code in stats["rejected"]:
+        print(f"  rejected {code}: {REJECT_HINTS.get(code, '')}")
     return stats
 
 

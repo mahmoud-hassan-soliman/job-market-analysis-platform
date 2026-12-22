@@ -56,6 +56,9 @@ DESC_NON = {k: rx(v) for k, v in {
 }.items()}
 
 
+RULE_VERSION = "2026-12-22.1"   # change this whenever any pattern or threshold above changes
+
+
 def classify(title, desc):
     t = title or ""
     tech = [k for k, p in TECH_RX.items() if p.search(t)]
@@ -78,13 +81,14 @@ def classify(title, desc):
 
 def main():
     conn = connect(); cur = conn.cursor()
-    for c in ("role", "is_tech", "class_basis"):
+    for c in ("role", "is_tech", "class_basis", "class_rule_version"):
         cur.execute(f"ALTER TABLE jobs ADD COLUMN IF NOT EXISTS {c} text")
     cur.execute("SELECT job_id, title, description, country FROM jobs")
     rows = cur.fetchall()
-    out = [(*classify(t, d), j) for j, t, d, _ in rows]
-    cur.executemany("UPDATE jobs SET role=%s, is_tech=%s, class_basis=%s WHERE job_id=%s", out)
+    out = [(*classify(t, d), RULE_VERSION, j) for j, t, d, _ in rows]
+    cur.executemany("UPDATE jobs SET role=%s, is_tech=%s, class_basis=%s, class_rule_version=%s WHERE job_id=%s", out)
     conn.commit()
+    print("rule version:", RULE_VERSION)
     print("is_tech:", dict(collections.Counter(o[1] for o in out)))
     print("basis  :", dict(collections.Counter(o[2] for o in out)))
     print("by country:", {c: dict(collections.Counter(o[1] for o, r in zip(out, rows) if r[3] == c))

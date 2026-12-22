@@ -33,7 +33,7 @@ def test_internal_id_is_stable_and_source_scoped():
 
 def test_rejects_are_counted_with_reason():
     _, s = dedupe_by_source_id([row(None, "X", "Cairo"), row("3", None, "Cairo")])
-    assert s["rejected"] == {"missing source_job_id": 1, "missing title": 1}
+    assert s["rejected"] == {"BAD_IDENTITY": 1, "MISSING_TITLE": 1}
 
 
 if __name__ == "__main__":

@@ -57,4 +57,4 @@ def test_missing_description_stays_null():
 
 def test_missing_source_id_or_title_is_rejected():
     _, st = dedupe_by_source_id([normalize_linkedin({"title": "x"}), normalize_linkedin({"id": 5})])
-    assert st["rejected"] == {"missing source_job_id": 1, "missing title": 1}
+    assert st["rejected"] == {"BAD_IDENTITY": 1, "MISSING_TITLE": 1}
