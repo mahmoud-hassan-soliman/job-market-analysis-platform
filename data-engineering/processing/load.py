@@ -71,6 +71,7 @@ def normalize_apify(j):
     }
 
 
+RAW_DIR = "data/raw"   # replay can point this at a snapshot folder
 SOURCES = [  # (raw folder, how to get the job list from a file, normalizer)
     ("jsearch", lambda d: d["response"]["data"]["jobs"], normalize_jsearch),
     ("apify", lambda d: d["items"] if isinstance(d, dict) else d, normalize_apify),
@@ -82,7 +83,7 @@ SOURCES = [  # (raw folder, how to get the job list from a file, normalizer)
 def read_raw():
     rows = []
     for folder, getter, fn in SOURCES:
-        for f in sorted(glob.glob(f"data/raw/{folder}/*.json")):
+        for f in sorted(glob.glob(f"{RAW_DIR}/{folder}/*.json")):
             d = json.load(open(f))
             ref = (parse_iso(d.get("fetched_at")) if isinstance(d, dict) else None) \
                 or datetime.fromtimestamp(os.path.getmtime(f), tz=timezone.utc)
@@ -161,7 +162,7 @@ def load_all():
 
 def raw_inventory():
     """(folder, number of *.json files) for every source folder the loader scans."""
-    return [(folder, len(glob.glob(f"data/raw/{folder}/*.json"))) for folder, _g, _f in SOURCES]
+    return [(folder, len(glob.glob(f"{RAW_DIR}/{folder}/*.json"))) for folder, _g, _f in SOURCES]
 
 
 if __name__ == "__main__":

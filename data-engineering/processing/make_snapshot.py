@@ -74,6 +74,21 @@ def verify(out):
     sys.exit(0 if ok else 1)
 
 
+def check_clean(raw_dir):
+    """Error text if raw_dir differs from its manifest (stray or missing files), else None."""
+    import glob
+    raw_dir = raw_dir.rstrip("/"); root = pathlib.Path(raw_dir).parent; mf = root / "manifest.json"
+    if not mf.exists():
+        return None
+    m = json.loads(mf.read_text(encoding="utf-8"))
+    expected = {str(root / f["file"]) for f in m["files"]}
+    found = {x for folder, _g, _f in SOURCES for x in glob.glob(f"{raw_dir}/{folder}/*.json")}
+    extra, missing = sorted(found - expected), sorted(expected - found)
+    if extra or missing:
+        return f"{root.name} does not match its manifest. Unlisted files: {extra}. Missing files: {missing}."
+    return None
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--build", action="store_true"); ap.add_argument("--verify", action="store_true")

@@ -47,7 +47,7 @@ def db_count():
     return n
 
 
-def verify():
+def verify(replay=False):
     conn = connect()
     cur = conn.cursor()
     cur.execute("SELECT count(*), count(posted_at), count(description), count(location_city), "
@@ -63,8 +63,11 @@ def verify():
     }
     print(f"\nVERIFY: total={total} dated={pct(dated)}% description={pct(desc)}% city={pct(city)}% newest={newest}")
     for name, ok in checks.items():
-        print(f"  {'PASS' if ok else 'FAIL'}  {name}")
-    return checks
+        if replay and not ok and name.startswith("newest posting"):
+            print(f"  WARN  {name} (expected for a saved snapshot; not counted as a failure)")
+        else:
+            print(f"  {'PASS' if ok else 'FAIL'}  {name}")
+    return {k: v for k, v in checks.items() if not (replay and k.startswith("newest posting"))}
 
 
 def print_report(ls):
@@ -95,7 +98,10 @@ if __name__ == "__main__":
     ap.add_argument("--sources", default="linkedin,wuzzuf")
     ap.add_argument("--roles", help="comma-separated; default is the full role list")
     ap.add_argument("--skip-collect", action="store_true", help="only load and verify")
+    ap.add_argument("--raw-dir", default="data/raw", help="folder with saved raw files (a snapshot's raw/ folder for replay)")
     a = ap.parse_args()
+    import processing.load as _L
+    _L.RAW_DIR = a.raw_dir.rstrip('/')
     sources = [x.strip() for x in a.sources.split(",")]
     roles = [r.strip() for r in a.roles.split(",")] if a.roles else ALL_ROLES
     maxc = sum(len(roles) * (a.cap * SOURCES[s][1] / 1000 + fee(s)) for s in sources)
@@ -107,7 +113,11 @@ if __name__ == "__main__":
         inv = raw_inventory()
         print("REPLAY of saved raw files (no collection, no token, nothing spent). Scanned:")
         for folder, n in inv:
-            print(f"  data/raw/{folder}/*.json : {n} file(s)")
+            print(f"  {a.raw_dir}/{folder}/*.json : {n} file(s)")
+        from processing.make_snapshot import check_clean
+        err = check_clean(a.raw_dir)
+        if err:
+            sys.exit("ERROR: " + err)
         if sum(n for _, n in inv) == 0:
             sys.exit("ERROR: no raw sample found in the folders above. Run from the data-engineering/ "
                      "folder and place the snapshot files there (see README), then rerun.")
@@ -123,7 +133,7 @@ if __name__ == "__main__":
     for step in (dedup, quality, categorize, classify):
         step.main()
     after = db_count()
-    checks = verify()
+    checks = verify(replay=a.skip_collect)
     print_report(load_stats)
     est = sum(s["est_cost"] for s in stats.values())
     print(f"\nSUMMARY: unique jobs {before} -> {after} (+{after - before}), estimated cost ${est:.2f}")
