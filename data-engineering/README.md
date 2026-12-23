@@ -85,3 +85,9 @@ Only with `--go`. Needs `APIFY_TOKEN` in `.env` (never committed). Default sourc
 Before spending, the run prints the plan and the maximum cost at listed prices (default plan about $2.31);
 `--cap`, `--roles` and `--window` lower it. Each run appends its time, cap, counts and estimated cost
 to `data/pipeline_runs.jsonl`; Apify's own run IDs are in the Apify Console run history.
+
+## Migrations and recovery
+`python -m processing.migrate` applies `db/migrations/*.sql` once each, in order, and records the version, the git commit and the database in `schema_migrations`.
+Each file runs in one transaction: if it fails it is rolled back and the run stops. Fresh database: apply `db/schema.sql`, then run the command. Existing database: run the command.
+Loading is one transaction (an upsert on `job_id`): a failed load changes nothing, so recovery is rerunning `python run_pipeline.py --skip-collect`; a second run keeps the same IDs and count.
+Backup: `docker compose exec -T db pg_dump -U jobs jobmarket > backup.sql`. Restore into an empty database: `docker compose exec -T db psql -U jobs -d <empty_db> < backup.sql`.
