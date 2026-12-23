@@ -67,6 +67,26 @@ def build(out, per):
     print(f"built {out}: {len(records)} records, {len(files)} files")
 
 
+def normalized(out):
+    """Write normalized_sample.json: the stored rows of the manifest's jobs, with description hash and snapshot position."""
+    out = pathlib.Path(out); m = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    pos = {r["job_id"]: f'{r["sample_file"]}#{r["sample_index"]}' for r in m["records"]}
+    cols = ["job_id", "source", "source_job_id", "job_key", "title", "company", "country", "location_city", "posted_at",
+            "posted_at_note", "apply_link", "is_tech", "class_basis", "class_rule_version", "is_valid_for_analysis", "description"]
+    conn = connect(); cur = conn.cursor()
+    cur.execute(f"SELECT {', '.join(cols)} FROM jobs WHERE job_id = ANY(%s) ORDER BY job_id", (list(pos),))
+    rows = []
+    for r in cur.fetchall():
+        d = dict(zip(cols, r)); d["posted_at"] = d["posted_at"].isoformat() if d["posted_at"] else None
+        d["description_sha256"] = hashlib.sha256((d["description"] or "").encode("utf-8")).hexdigest()
+        d["snapshot_ref"] = pos[d["job_id"]]
+        rows.append(d)
+    conn.close()
+    fp = out / "normalized_sample.json"
+    fp.write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"wrote {fp}: {len(rows)} rows, sha256 {sha256(fp)[:12]}...")
+
+
 def verify(out):
     out = pathlib.Path(out); m = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     getters = {folder: getter for folder, getter, _fn in SOURCES}
@@ -102,10 +122,11 @@ def check_clean(raw_dir):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--build", action="store_true"); ap.add_argument("--verify", action="store_true")
+    ap.add_argument("--build", action="store_true"); ap.add_argument("--verify", action="store_true"); ap.add_argument("--normalized", action="store_true")
     ap.add_argument("--per-source", type=int, default=10)
     ap.add_argument("--out", default="data/snapshot/" + datetime.date.today().isoformat())
     a = ap.parse_args()
     if a.build: build(a.out, a.per_source)
     elif a.verify: verify(a.out)
+    elif a.normalized: normalized(a.out)
     else: ap.error("use --build or --verify")
