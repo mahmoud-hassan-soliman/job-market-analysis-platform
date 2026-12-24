@@ -1,0 +1,61 @@
+== E01 fresh checkout 4e270c2, no token, 2026-12-24T03:08:31+02:00 ==
+OK   raw/apify/sample_apify.json: 10 records, sha256 597fc8693390...
+OK   raw/bayt/sample_bayt.json: 10 records, sha256 4978b39eb403...
+OK   raw/linkedin/sample_linkedin.json: 10 records, sha256 471bd8b4d0f4...
+OK   manifest: 30 records, distinct job_id 30
+verify exit: 0
+REPLAY of saved raw files (no collection, no token, nothing spent). Scanned:
+  data/snapshot/2026-12-22/raw/jsearch/*.json : 0 file(s)
+  data/snapshot/2026-12-22/raw/apify/*.json : 1 file(s)
+  data/snapshot/2026-12-22/raw/linkedin/*.json : 1 file(s)
+  data/snapshot/2026-12-22/raw/bayt/*.json : 1 file(s)
+{'ingested': 30, 'stored': 30, 'exact_duplicates': 0, 'rejected': {}, 'by_source': {'apify_wuzzuf': 10, 'linkedin': 10, 'bayt': 10}}
+rows=30 near_duplicates_flagged=0 truly_unique=30
+flagged by country: {}
+flagged by source : {}
+--- 8 sample pairs (dropped | kept) ---
+country | source | jobs | miss_title_% | miss_company_% | miss_description_% | miss_location_raw_% | miss_posted_at_% | invalid
+AE | ALL | 3 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0
+AE | linkedin | 3 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0
+ALL | ALL | 30 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0
+ALL | apify_wuzzuf | 10 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0
+ALL | bayt | 10 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0
+ALL | linkedin | 10 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0
+EG | ALL | 26 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0
+EG | apify_wuzzuf | 10 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0
+EG | bayt | 10 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0
+EG | linkedin | 6 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0
+SA | ALL | 1 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0
+SA | linkedin | 1 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0
+{'no_title': 0, 'no_company': 0, 'no_or_short_description': 0, 'no_location': 0, 'no_posted_date': 0, 'review_candidates': 0, 'VALID_FOR_ANALYSIS': 30}
+country | category | jobs | valid
+AE | unknown | 3 | 3
+EG | unknown | 26 | 26
+SA | unknown | 1 | 1
+rule version: 2026-12-22.1
+is_tech: {'tech': 30}
+basis  : {'title': 24, 'description': 6}
+by country: {'AE': {'tech': 3}, 'EG': {'tech': 26}, 'SA': {'tech': 1}}
+tech      qa                   title              Software QA Engineer
+tech      software             title              Full Stack Team Lead
+tech      software             title              Software Developer
+tech      qa                   title              Middle Manual QA Engineer
+tech      devops_cloud         title              Assistant Manager – Cloud and Infrastructure
+
+VERIFY: total=30 dated=100% description=100% city=90% newest=2026-11-16
+  PASS  jobs in DB > 0
+  PASS  descriptions >= 90%
+  PASS  posted date >= 90%
+  WARN  newest posting within 14 days (expected for a saved snapshot; not counted as a failure)
+
+RUN REPORT
+  ingested (raw records read)       : 30
+  stored jobs                       : 30
+  exact duplicates (same source id) : 0
+  review candidates (similar ads)   : 0  (flagged, kept)
+  rejected at load                  : 0 {}
+  invalid for analysis              : 0  (short description 0, no date 0, no location 0)
+  tech / non_tech / unknown         : 30 / 0 / 0
+
+SUMMARY: unique jobs 0 -> 30 (+30), estimated cost $0.00
+replay exit: 0
