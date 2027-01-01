@@ -4,10 +4,11 @@ from pathlib import Path
 from processing.load import connect
 
 FIELDS = ["title", "company", "description", "location_raw", "posted_at"]
+# Date rule (agreed 2027-01-02): a missing posted_at does not make a job invalid. Undated jobs count in general totals;
+# a query with a date bound compares posted_at (NULL never matches), so they drop out there. Date completeness is reported separately.
 VALID = """(title IS NOT NULL AND btrim(title) <> '' AND company IS NOT NULL AND btrim(company) <> ''
   AND description IS NOT NULL AND length(description) >= 100
-  AND location_raw IS NOT NULL AND btrim(location_raw) <> ''
-  AND posted_at IS NOT NULL)"""
+  AND location_raw IS NOT NULL AND btrim(location_raw) <> '')"""
 
 
 def miss(f):

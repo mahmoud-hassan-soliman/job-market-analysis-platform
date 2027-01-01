@@ -1,0 +1,9 @@
+    source    | country | jobs | valid 
+--------------+---------+------+-------
+ apify_wuzzuf | EG      | 1817 |  1817
+ bayt         | EG      |  200 |   200
+ linkedin     | AE      | 3179 |  3179
+ linkedin     | EG      | 4204 |  4202
+ linkedin     | SA      | 2380 |  2378
+(5 rows)
+

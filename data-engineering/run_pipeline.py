@@ -86,7 +86,8 @@ def print_report(ls):
     print(f"  exact duplicates (same source id) : {ls['exact_duplicates']}")
     print(f"  review candidates (similar ads)   : {rev}  (flagged, kept)")
     print(f"  rejected at load                  : {sum(ls['rejected'].values())} {ls['rejected']}")
-    print(f"  invalid for analysis              : {inval}  (short description {short}, no date {nodate}, no location {noloc})")
+    print(f"  invalid for analysis              : {inval}  (short description {short}, no location {noloc})")
+    print(f"  undated (valid, dropped by date filters): {nodate}")
     print(f"  tech / non_tech / unknown         : {t} / {n} / {u}")
 
 

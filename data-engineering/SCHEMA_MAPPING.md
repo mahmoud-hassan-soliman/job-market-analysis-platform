@@ -16,12 +16,14 @@ unique on (source, source_job_id). Source slugs: `apify_wuzzuf`, `linkedin`, `ba
 | apply_link | `url` | `applyUrl`, else `link` | `listingUrl`, else `url` | null |
 | raw_ref | `data/raw/apify/<file>.json#<index>` | `data/raw/linkedin/...` | `data/raw/bayt/...` | internal, never public |
 
-**Country rule.** Values are only EG, SA, AE or null. Wuzzuf: the `country` field ("Egypt" gives EG); an empty field gives EG because Wuzzuf is an Egypt-only site; any other country gives null.
+**Country rule.** Values are only EG, SA, AE or null. Wuzzuf: the `country` field ("Egypt" gives EG); an empty or missing field gives null (unknown), not EG, because the source gives no evidence (agreed 2027-01-02); any other country gives null. Unknown country counts in overall totals and is excluded when a country is selected.
 LinkedIn and Bayt: a country or major city named in `location`; else the `_search_country` field written by our collector; else null (unknown).
 Raw-data check on 2026-12-22: all 16,162 raw records had evidence (Wuzzuf 1,875 country field; Bayt 200 and LinkedIn 14,053 from location text; LinkedIn 34 from `_search_country`), so no row relied on a default.
 
 **Date rule.** `posted_at_note` says how `posted_at` was obtained: `iso` (exact), `relative_estimate` ("3 days ago" computed from the scrape time, about 1 day precision, "1 month" = 30 days),
 `missing` (no value), `unreadable` (value present but not understood), `no_scrape_date` (relative text but no scrape time). On 2026-12-22: iso 8,216; relative_estimate 200 (all Bayt).
+
+**Eligibility and dates (agreed 2027-01-02).** `is_valid_for_analysis` needs title, company, a description of at least 100 characters and a location. A missing `posted_at` does not make a job invalid: an otherwise valid undated job counts in general totals and is excluded by any date bound (from only, to only, or a range). Date completeness is reported separately (`no_posted_date`, `posted_at_note`). Any dashboard or API query with a date bound must compare `posted_at` directly, so undated rows never match.
 
 **Text cleanup before a description becomes extraction input.** Only surrounding whitespace is stripped and an empty string becomes null. HTML, line breaks, case, Arabic text and emoji are kept as received.
 The stored text is the exact text that is hashed and read for skill extraction. Changing these rules changes the hash and forces a new extraction.

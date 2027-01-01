@@ -61,7 +61,7 @@ def normalize_apify(j):
         "posted_at": posted, "posted_at_note": note,
         "location_raw": j.get("location"),
         "location_city": normalize_city(j.get("location")) or normalize_city(j.get("city")),
-        "country": normalize_country(j.get("country"), default="EG"),  # Wuzzuf is an Egypt-only site
+        "country": normalize_country(j.get("country")),  # empty or unsupported -> None (unknown); never inferred
         "is_remote": None if not wp else wp == "Remote",
         "employment_type": types[0] if types else None,
         "salary_min": sal.get("min"), "salary_max": sal.get("max"),
