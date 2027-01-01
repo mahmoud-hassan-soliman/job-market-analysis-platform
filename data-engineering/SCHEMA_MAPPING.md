@@ -1,22 +1,55 @@
-# Schema mapping: as-built `jobs` table (v1) vs draft unified schema
+# Source-to-contract mapping (JobsV1 fields), state of 2026-12-22
 
-Status: Sprint 1 delivered v1. The draft in `docs/unified-schema.md` is not yet agreed; conformance is to be decided with Mahmoud and David.
+One row in `jobs` = one posting from one source. Identity: `job_id` = "j_" + first 16 hex of sha1("source:source_job_id"),
+unique on (source, source_job_id). Source slugs: `apify_wuzzuf`, `linkedin`, `bayt`. `job_key` is a readable label and can change.
 
-| Draft field | v1 column | Status |
-|---|---|---|
-| job_id (stable internal) | `dedup_key` (PK, normalized title+company); `job_id` is the source's own ID and is not stable across searches (JSearch) | Gap |
-| source_records | none; one row per job, `source` is the winning source only | Gap |
-| title / description | `title`, `description` (Wuzzuf: description + requirements; Bayt: short summary only) | Match |
-| company_name | `company` (normalized form exists only inside the dedup key) | Partial |
-| country / city | `country`, `location_city` (governorate level), `location_raw`; country set to EG when missing | Match |
-| work_mode | `is_remote` (boolean, mostly NULL) | Partial |
-| employment_type / seniority | `employment_type`, `career_level` (no common enum yet) | Match |
-| posted_at | `posted_at` (JSearch and Bayt derived from relative text, about 1 day precision) | Match |
-| expires_at | none | Gap |
-| salary min / max / period | `salary_min`, `salary_max`, `salary_period` (no currency or original text; LinkedIn and Bayt salary text not parsed) | Partial |
-| language | none | Gap |
-| quality_flags | none (inferred country and estimated dates are not flagged) | Gap |
-| duplicate_cluster_id | none (exact title+company key, no evidence link) | Gap |
-| created_at / updated_at / schema_version | `ingested_at` only | Partial |
+| Output field | Wuzzuf (raw path) | LinkedIn | Bayt | If missing |
+|---|---|---|---|---|
+| source_job_id | `jobId` | `id` (as text) | `jobId` | row rejected: "missing source_job_id" |
+| title | `title` | `title` | `title` | row rejected: "missing title" |
+| company | `company` | `companyName` | `company` | null |
+| description | `description` + blank line + `requirements` | `descriptionText` | `listingSummary` (a short summary only) | null; row kept, marked not valid for analysis when under 100 characters |
+| location_raw | `location` | `location` | `location` | null |
+| location_city | from `location`, else `city` | from `location` | from `location` | null |
+| country | `country` field | see rule below | see rule below | null |
+| posted_at (UTC) | `postedAt` (ISO only) | `postedAt` (ISO, else relative text + `scrapedAt`) | `postedAtRelative` + `scrapedAt` | null, with a reason in `posted_at_note` |
+| apply_link | `url` | `applyUrl`, else `link` | `listingUrl`, else `url` | null |
+| raw_ref | `data/raw/apify/<file>.json#<index>` | `data/raw/linkedin/...` | `data/raw/bayt/...` | internal, never public |
 
-Proposed follow-up (not implemented, needs team agreement): stable `job_uid`, a `source_records` table, and columns for language, salary currency and original text, quality flags, expires_at and schema_version.
+**Country rule.** Values are only EG, SA, AE or null. Wuzzuf: the `country` field ("Egypt" gives EG); an empty field gives EG because Wuzzuf is an Egypt-only site; any other country gives null.
+LinkedIn and Bayt: a country or major city named in `location`; else the `_search_country` field written by our collector; else null (unknown).
+Raw-data check on 2026-12-22: all 16,162 raw records had evidence (Wuzzuf 1,875 country field; Bayt 200 and LinkedIn 14,053 from location text; LinkedIn 34 from `_search_country`), so no row relied on a default.
+
+**Date rule.** `posted_at_note` says how `posted_at` was obtained: `iso` (exact), `relative_estimate` ("3 days ago" computed from the scrape time, about 1 day precision, "1 month" = 30 days),
+`missing` (no value), `unreadable` (value present but not understood), `no_scrape_date` (relative text but no scrape time). On 2026-12-22: iso 8,216; relative_estimate 200 (all Bayt).
+
+**Text cleanup before a description becomes extraction input.** Only surrounding whitespace is stripped and an empty string becomes null. HTML, line breaks, case, Arabic text and emoji are kept as received.
+The stored text is the exact text that is hashed and read for skill extraction. Changing these rules changes the hash and forces a new extraction.
+
+**City.** `location_city` is a governorate-level name from a keyword list (Cairo, Giza, Alexandria, Riyadh, Jeddah, Dammam, Dubai, Abu Dhabi, Sharjah and others). Giza is kept separate from Cairo. A bare country name gives null.
+
+| Other field | Wuzzuf | LinkedIn | Bayt |
+|---|---|---|---|
+| employment_type | `jobTypes[0]` | `employmentType` | `jobType` |
+| career_level | `careerLevel` | `seniorityLevel` | `careerLevel` |
+| experience_years_min | `experienceYears.min` | null | first number in `experience` |
+| salary_min, salary_max, salary_period | `salary.min/max/period` | null | null |
+| is_remote | `workplace` equals "Remote" | null | null |
+| publisher | Wuzzuf | LinkedIn | Bayt |
+
+Set by our own rules, not by the source: `is_tech` and `class_basis` (`processing/classify.py`, from the title, then the description; rule-based and not yet validated against labeled data),
+`is_valid_for_analysis` (`processing/quality.py`), `review_candidate_of` and `review_reason` (`processing/dedup.py`, look-alike flags only, nothing is merged), `job_key` (`processing/load.py`).
+
+Known limits: Bayt descriptions are short summaries, so many are not enough for skill extraction; 200 dates are estimates; salary exists for Wuzzuf only; classification is unvalidated.
+Tests: `tests/test_normalize_contract.py` covers all three sources, an unknown country, invalid and missing dates, a missing description and a missing source ID or title.
+
+## Rejection codes (rows not stored)
+- `BAD_IDENTITY`: the row has no source ID (see the source ID row above). Check the raw ID field for that source.
+- `MISSING_TITLE`: the row has no title.
+Every rejected row is counted by code in the run report; nothing is dropped silently.
+
+## Classification (`is_tech`: tech, non_tech, unknown) and its rationale
+Rules live in `processing/classify.py`; the version is `RULE_VERSION`, stored per row in `class_rule_version`. `class_basis` says why:
+`title` (title matches only tech patterns, or only non-tech patterns), `title_conflict` (both match, result unknown), `description` (title neutral, 4 or more distinct tech terms),
+`description_no_tech_terms` (title neutral, long description with at most 1 tech term, result non_tech), `insufficient_info` (unknown).
+The search keyword is never used. These are rules, not a trained model, and they have not been checked against a labeled sample.

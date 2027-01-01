@@ -1,0 +1,24 @@
+== Y07 evidence 2026-12-23T15:07:11+02:00, commit bcfe6f0 ==
+-- populated database (jobmarket)
+database: jobmarket   commit: bcfe6f0
+applied: ['001_posted_at_note', '002_class_rule_version', '003_runtime_columns']   already applied: []
+before: {'rows': 8416, 'distinct_job_ids': 8416, 'columns': 34, 'null_counts': {'posted_at': 0, 'description': 0, 'company': 0, 'location_city': 646, 'country': 0}}
+after : {'rows': 8416, 'distinct_job_ids': 8416, 'columns': 34, 'null_counts': {'posted_at': 0, 'description': 0, 'company': 0, 'location_city': 646, 'country': 0}}
+IDENTITY OK: row count and distinct job_ids unchanged
+-- fresh database (jobmarket_fresh): schema.sql then migrations
+NOTICE:  database "jobmarket_fresh" does not exist, skipping
+database: jobmarket_fresh   commit: bcfe6f0
+applied: ['001_posted_at_note', '002_class_rule_version', '003_runtime_columns']   already applied: []
+before: {'rows': 0, 'distinct_job_ids': 0, 'columns': 25, 'null_counts': {'posted_at': 0, 'description': 0, 'company': 0, 'location_city': 0, 'country': 0}}
+after : {'rows': 0, 'distinct_job_ids': 0, 'columns': 33, 'null_counts': {'posted_at': 0, 'description': 0, 'company': 0, 'location_city': 0, 'country': 0}}
+IDENTITY OK: row count and distinct job_ids unchanged
+-- two replays of the snapshot on the same fresh database
+  stored jobs                       : 30
+  rejected at load                  : 0 {}
+run 1: rows=30 distinct_ids=30 md5=705a6f0fd3087e52dfd677efa1829713
+  stored jobs                       : 30
+  rejected at load                  : 0 {}
+run 2: rows=30 distinct_ids=30 md5=705a6f0fd3087e52dfd677efa1829713
+-- column difference, populated vs fresh
+25d24
+< role_category:text

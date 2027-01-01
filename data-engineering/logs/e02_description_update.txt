@@ -1,0 +1,16 @@
+== E02 2026-12-24T03:09:37+02:00 commit 4e270c2 ==
+-- before: 30 rows
+{'ingested': 30, 'stored': 30, 'exact_duplicates': 0, 'rejected': {}, 'by_source': {'apify_wuzzuf': 10, 'linkedin': 10, 'bayt': 10}}
+  ingested (raw records read)       : 30
+  stored jobs                       : 30
+  exact duplicates (same source id) : 0
+  rejected at load                  : 0 {}
+-- after: 30 rows
+-- diff (< before, > after): exactly one row should differ, same job_id and job_key
+7c7
+< j_2b23fe936a7de1ff|EG_ditechegypt_cairo_20261005_WZ_55d93d0b-6e10-47ae-9940-b03049a6231d|1177|3558782210abcf1b8ae83cc53be0bd1f
+---
+> j_2b23fe936a7de1ff|EG_ditechegypt_cairo_20261005_WZ_55d93d0b-6e10-47ae-9940-b03049a6231d|1214|a11f3f2afadd26ae5e17a6efed7dfb00
+-- replay original snapshot again, description reverts
+  stored jobs                       : 30
+restored: identical to before

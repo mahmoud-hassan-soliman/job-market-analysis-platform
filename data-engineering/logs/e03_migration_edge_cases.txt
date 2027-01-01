@@ -1,0 +1,45 @@
+== E03 2026-12-24T03:18:25+02:00 commit 0737ca1 (synthetic records: look-alike pair LinkedIn/Bayt + one LinkedIn posting with no date) ==
+
+### FRESH: schema.sql -> migrate -> replay x2
+applied: ['001_posted_at_note', '002_class_rule_version', '003_runtime_columns']   already applied: []
+IDENTITY OK: row count and distinct job_ids unchanged
+  FAIL  posted date >= 90%
+  stored jobs                       : 3
+  review candidates (similar ads)   : 1  (flagged, kept)
+  invalid for analysis              : 1  (short description 0, no date 1, no location 0)
+replay 1 exit: 1
+  FAIL  posted date >= 90%
+  stored jobs                       : 3
+  review candidates (similar ads)   : 1  (flagged, kept)
+  invalid for analysis              : 1  (short description 0, no date 1, no location 0)
+replay 2 exit: 1
+  source  | source_job_id |      title       | posted_at  |  posted_at_note   | valid | flagged 
+----------+---------------+------------------+------------+-------------------+-------+---------
+ bayt     | b77           | Backend Engineer | 2026-12-19 | relative_estimate | t     | t
+ linkedin | 4001          | Backend Engineer | 2026-12-20 | iso               | t     | f
+ linkedin | 4002          | Data Engineer    |            | missing           | f     | f
+(3 rows)
+
+
+### POPULATED: pipeline first (old code path), then migrate, then replay
+  stored jobs                       : 3
+applied: ['001_posted_at_note', '002_class_rule_version', '003_runtime_columns']   already applied: []
+before: {'rows': 3, 'distinct_job_ids': 3, 'columns': 33, 'null_counts': {'posted_at': 1, 'description': 0, 'company': 0, 'location_city': 0, 'country': 0}}
+IDENTITY OK: row count and distinct job_ids unchanged
+  stored jobs                       : 3
+  review candidates (similar ads)   : 1  (flagged, kept)
+  source  | source_job_id |      title       | posted_at  |  posted_at_note   | valid | flagged 
+----------+---------------+------------------+------------+-------------------+-------+---------
+ bayt     | b77           | Backend Engineer | 2026-12-19 | relative_estimate | t     | t
+ linkedin | 4001          | Backend Engineer | 2026-12-20 | iso               | t     | f
+ linkedin | 4002          | Data Engineer    |            | missing           | f     | f
+(3 rows)
+
+
+### migration history (both DBs)
+jobmarket_e03_fresh|001_posted_at_note|0737ca1
+jobmarket_e03_fresh|002_class_rule_version|0737ca1
+jobmarket_e03_fresh|003_runtime_columns|0737ca1
+jobmarket_e03_pop|001_posted_at_note|0737ca1
+jobmarket_e03_pop|002_class_rule_version|0737ca1
+jobmarket_e03_pop|003_runtime_columns|0737ca1

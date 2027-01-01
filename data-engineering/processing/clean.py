@@ -36,12 +36,22 @@ def normalize_city(raw):
     return first.title()
 
 
-def normalize_country(raw):
-    """All queries used country=Egypt, so empty -> 'EG'. Disclose this in the report."""
+_COUNTRY_NAMES = {
+    "EG": ("egypt", "eg", "مصر"),
+    "SA": ("saudi arabia", "saudi", "ksa", "sa", "السعودية"),
+    "AE": ("united arab emirates", "uae", "emirates", "ae", "الإمارات"),
+}
+
+
+def normalize_country(raw, default=None):
+    """'Egypt' -> 'EG', 'Saudi Arabia' -> 'SA', 'UAE' -> 'AE'. Empty -> default. Any other value -> None (unknown)."""
     low = str(raw or "").strip().lower()
-    if low in ("", "egypt", "eg", "مصر"):
-        return "EG"
-    return str(raw).strip().upper()
+    if not low:
+        return default
+    for code, names in _COUNTRY_NAMES.items():
+        if low in names:
+            return code
+    return None
 
 
 def parse_iso(s):
@@ -136,10 +146,24 @@ def country_from_text(text):
     return None
 
 
-def resolve_country(*texts, fallback="EG"):
+def resolve_country(*texts, fallback=None):
     """First country found in the given texts, else the search country."""
     for t in texts:
         c = country_from_text(t)
         if c:
             return c
     return fallback
+
+
+def date_with_note(value, ref=None, relative=True):
+    """-> (datetime or None, note). note: iso | relative_estimate | missing | unreadable | no_scrape_date."""
+    if value is None or str(value).strip() == "":
+        return None, "missing"
+    d = parse_iso(value)
+    if d:
+        return d, "iso"
+    if relative:
+        probe = parse_relative_date(value, ref or datetime(2000, 1, 1, tzinfo=timezone.utc))
+        if probe is not None:
+            return (probe, "relative_estimate") if ref is not None else (None, "no_scrape_date")
+    return None, "unreadable"
