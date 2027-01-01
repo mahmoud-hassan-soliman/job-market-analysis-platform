@@ -1,0 +1,15 @@
+commit: 5efc713 + uncommitted fix, snapshot: data/snapshot/2026-12-22, 2027-01-01T16:04:20+02:00
+good run 1: exit 0, rows|ids = 30|705a6f0fd3087e52dfd677efa1829713
+good run 2: exit 0, rows|ids = 30|705a6f0fd3087e52dfd677efa1829713
+modified: exit 1
+  ERROR: snapshot rejected, nothing loaded. modified file (sha256 differs): raw/apify/sample_apify.json
+  PASS database unchanged
+missing: exit 1
+  ERROR: snapshot rejected, nothing loaded. missing file: raw/bayt/sample_bayt.json
+  PASS database unchanged
+unlisted: exit 1
+  ERROR: snapshot rejected, nothing loaded. unlisted file: raw/bayt/extra.json
+  PASS database unchanged
+OK   data/snapshot/2026-12-22 matches its manifest
+.............................................................            [100%]
+61 passed in 1.19s

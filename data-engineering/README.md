@@ -75,8 +75,8 @@ raw file dates on disk, not scrape dates.
     docker compose exec -T db psql -U jobs -d jobmarket_demo < db/schema.sql
     POSTGRES_DB=jobmarket_demo python run_pipeline.py --skip-collect --raw-dir data/snapshot/2026-12-22/raw
 
-Expected: 30 ingested, 30 stored, 0 exact duplicates, 0 rejected, exit code 0. The run stops with an
-error if the folder has files the manifest does not list, or lacks files it does. The 14-day freshness
+Expected: 30 ingested, 30 stored, 0 exact duplicates, 0 rejected, exit code 0. Before any database write,
+the run verifies the manifest and stops on a missing, unlisted or modified file, a wrong record count or duplicate IDs. The 14-day freshness
 check is a warning in replay mode because a saved snapshot is old by design.
 
 ## Live collection (separate, spends credit)

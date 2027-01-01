@@ -87,37 +87,50 @@ def normalized(out):
     print(f"wrote {fp}: {len(rows)} rows, sha256 {sha256(fp)[:12]}...")
 
 
-def verify(out):
-    out = pathlib.Path(out); m = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+def snapshot_errors(root):
+    """Problems in a snapshot folder (manifest.json + raw/). An empty list means safe to load."""
+    root = pathlib.Path(root); mf = root / "manifest.json"
+    if not mf.exists():
+        return [f"no manifest.json in {root}"]
+    m = json.loads(mf.read_text(encoding="utf-8"))
     getters = {folder: getter for folder, getter, _fn in SOURCES}
-    ok = True
+    listed = {f["file"] for f in m["files"]}
+    found = {p.relative_to(root).as_posix() for p in (root / "raw").rglob("*") if p.is_file()}
+    errors = [f"missing file: {x}" for x in sorted(listed - found)]
+    errors += [f"unlisted file: {x}" for x in sorted(found - listed)]
     for fe in m["files"]:
-        fp = out / fe["file"]
+        if fe["file"] not in found:
+            continue
+        fp = root / fe["file"]
+        if sha256(fp) != fe["sha256"]:
+            errors.append(f"modified file (sha256 differs): {fe['file']}")
+            continue
         n = len(getters[fe["folder"]](json.loads(fp.read_text(encoding="utf-8"))))
-        good = sha256(fp) == fe["sha256"] and n == fe["records"]
-        ok &= good
-        print(f"{'OK  ' if good else 'FAIL'} {fe['file']}: {n} records, sha256 {fe['sha256'][:12]}...")
+        if n != fe["records"]:
+            errors.append(f"record count in {fe['file']}: {n}, manifest says {fe['records']}")
     ids = [r["job_id"] for r in m["records"]]
-    sids = {(r["source"], r["source_job_id"]) for r in m["records"]}
-    good = len(ids) == len(set(ids)) == len(sids) == sum(f["records"] for f in m["files"])
-    ok &= good
-    print(f"{'OK  ' if good else 'FAIL'} manifest: {len(ids)} records, distinct job_id {len(set(ids))}")
-    sys.exit(0 if ok else 1)
+    pairs = {(r["source"], r["source_job_id"]) for r in m["records"]}
+    if not len(ids) == len(set(ids)) == len(pairs) == sum(f["records"] for f in m["files"]):
+        errors.append("duplicate IDs in manifest, or its record total differs from its files")
+    return errors
+
+
+def verify(out):
+    errors = snapshot_errors(out)
+    for e in errors:
+        print("FAIL", e)
+    if not errors:
+        print(f"OK   {out} matches its manifest")
+    sys.exit(1 if errors else 0)
 
 
 def check_clean(raw_dir):
-    """Error text if raw_dir differs from its manifest (stray or missing files), else None."""
-    import glob
-    raw_dir = raw_dir.rstrip("/"); root = pathlib.Path(raw_dir).parent; mf = root / "manifest.json"
-    if not mf.exists():
-        return None
-    m = json.loads(mf.read_text(encoding="utf-8"))
-    expected = {str(root / f["file"]) for f in m["files"]}
-    found = {x for folder, _g, _f in SOURCES for x in glob.glob(f"{raw_dir}/{folder}/*.json")}
-    extra, missing = sorted(found - expected), sorted(expected - found)
-    if extra or missing:
-        return f"{root.name} does not match its manifest. Unlisted files: {extra}. Missing files: {missing}."
-    return None
+    """Error text if the snapshot that owns raw_dir fails verification, else None."""
+    raw = pathlib.Path(raw_dir)
+    if raw.name != "raw":
+        return f"a snapshot replay needs its raw/ folder, got {raw_dir}"
+    errors = snapshot_errors(raw.parent)
+    return "snapshot rejected, nothing loaded. " + "; ".join(errors) if errors else None
 
 
 if __name__ == "__main__":

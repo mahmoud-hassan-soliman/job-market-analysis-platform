@@ -105,6 +105,11 @@ if __name__ == "__main__":
     sources = [x.strip() for x in a.sources.split(",")]
     roles = [r.strip() for r in a.roles.split(",")] if a.roles else ALL_ROLES
     maxc = sum(len(roles) * (a.cap * SOURCES[s][1] / 1000 + fee(s)) for s in sources)
+    if Path(a.raw_dir) != Path("data/raw"):   # a snapshot: verify before any database write
+        from processing.make_snapshot import check_clean
+        err = check_clean(a.raw_dir)
+        if err:
+            sys.exit("ERROR: " + err)
     if not a.skip_collect:
         print(f"PLAN: sources={sources} roles={len(roles)} cap={a.cap} window={a.window}")
         print(f"max cost at listed price: ${maxc:.2f} (real cost is lower when searches return fewer than the cap)")
@@ -114,10 +119,6 @@ if __name__ == "__main__":
         print("REPLAY of saved raw files (no collection, no token, nothing spent). Scanned:")
         for folder, n in inv:
             print(f"  {a.raw_dir}/{folder}/*.json : {n} file(s)")
-        from processing.make_snapshot import check_clean
-        err = check_clean(a.raw_dir)
-        if err:
-            sys.exit("ERROR: " + err)
         if sum(n for _, n in inv) == 0:
             sys.exit("ERROR: no raw sample found in the folders above. Run from the data-engineering/ "
                      "folder and place the snapshot files there (see README), then rerun.")
