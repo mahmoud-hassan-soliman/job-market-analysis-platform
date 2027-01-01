@@ -1,0 +1,359 @@
+{
+  "version": "gp2-skills-v2",
+  "skills": [
+    {
+      "skill_id": "python",
+      "name": "Python",
+      "aliases": [
+        "Python 3",
+        "CPython"
+      ]
+    },
+    {
+      "skill_id": "cplusplus",
+      "name": "C++",
+      "aliases": [
+        "C Plus Plus"
+      ]
+    },
+    {
+      "skill_id": "dotnet",
+      "name": ".NET",
+      "aliases": [
+        "DotNet",
+        "dot net"
+      ]
+    },
+    {
+      "skill_id": "javascript",
+      "name": "JavaScript",
+      "aliases": [
+        "ECMAScript"
+      ]
+    },
+    {
+      "skill_id": "sql",
+      "name": "SQL",
+      "aliases": []
+    },
+    {
+      "skill_id": "arabic",
+      "name": "العربية",
+      "aliases": [
+        "اللغة العربية"
+      ]
+    },
+    {
+      "skill_id": "postgresql",
+      "name": "PostgreSQL",
+      "aliases": [
+        "Postgres"
+      ]
+    },
+    {
+      "skill_id": "aws",
+      "name": "AWS",
+      "aliases": [
+        "Amazon Web Services"
+      ]
+    },
+    {
+      "skill_id": "java",
+      "name": "Java",
+      "aliases": []
+    },
+    {
+      "skill_id": "react",
+      "name": "React",
+      "aliases": [
+        "React.js",
+        "ReactJS"
+      ]
+    },
+    {
+      "skill_id": "docker",
+      "name": "Docker",
+      "aliases": []
+    },
+    {
+      "skill_id": "kubernetes",
+      "name": "Kubernetes",
+      "aliases": [
+        "K8s"
+      ]
+    },
+    {
+      "skill_id": "azure",
+      "name": "Azure",
+      "aliases": [
+        "Microsoft Azure"
+      ]
+    },
+    {
+      "skill_id": "typescript",
+      "name": "TypeScript",
+      "aliases": []
+    },
+    {
+      "skill_id": "nodejs",
+      "name": "Node.js",
+      "aliases": [
+        "NodeJS"
+      ]
+    },
+    {
+      "skill_id": "php",
+      "name": "PHP",
+      "aliases": []
+    },
+    {
+      "skill_id": "mysql",
+      "name": "MySQL",
+      "aliases": []
+    },
+    {
+      "skill_id": "mongodb",
+      "name": "MongoDB",
+      "aliases": []
+    },
+    {
+      "skill_id": "redis",
+      "name": "Redis",
+      "aliases": []
+    },
+    {
+      "skill_id": "git",
+      "name": "Git",
+      "aliases": []
+    },
+    {
+      "skill_id": "linux",
+      "name": "Linux",
+      "aliases": []
+    },
+    {
+      "skill_id": "html",
+      "name": "HTML",
+      "aliases": [
+        "HTML5"
+      ]
+    },
+    {
+      "skill_id": "css",
+      "name": "CSS",
+      "aliases": [
+        "CSS3"
+      ]
+    },
+    {
+      "skill_id": "pandas",
+      "name": "pandas",
+      "aliases": []
+    },
+    {
+      "skill_id": "numpy",
+      "name": "NumPy",
+      "aliases": []
+    },
+    {
+      "skill_id": "spark",
+      "name": "Apache Spark",
+      "aliases": [
+        "PySpark"
+      ]
+    },
+    {
+      "skill_id": "databricks",
+      "name": "Databricks",
+      "aliases": []
+    },
+    {
+      "skill_id": "tableau",
+      "name": "Tableau",
+      "aliases": []
+    },
+    {
+      "skill_id": "powerbi",
+      "name": "Power BI",
+      "aliases": [
+        "PowerBI"
+      ]
+    },
+    {
+      "skill_id": "excel",
+      "name": "Excel",
+      "aliases": [
+        "Microsoft Excel"
+      ]
+    },
+    {
+      "skill_id": "qa",
+      "name": "Quality Assurance",
+      "aliases": [
+        "QA"
+      ]
+    },
+    {
+      "skill_id": "selenium",
+      "name": "Selenium",
+      "aliases": []
+    },
+    {
+      "skill_id": "csharp",
+      "name": "C#",
+      "aliases": [
+        "C Sharp"
+      ]
+    },
+    {
+      "skill_id": "golang",
+      "name": "Golang",
+      "aliases": [
+        "Go language"
+      ]
+    },
+    {
+      "skill_id": "rust",
+      "name": "Rust",
+      "aliases": []
+    },
+    {
+      "skill_id": "oracle",
+      "name": "Oracle Database",
+      "aliases": []
+    },
+    {
+      "skill_id": "sqlserver",
+      "name": "SQL Server",
+      "aliases": [
+        "MSSQL"
+      ]
+    },
+    {
+      "skill_id": "graphql",
+      "name": "GraphQL",
+      "aliases": []
+    },
+    {
+      "skill_id": "rest",
+      "name": "REST API",
+      "aliases": [
+        "REST APIs"
+      ]
+    },
+    {
+      "skill_id": "terraform",
+      "name": "Terraform",
+      "aliases": []
+    },
+    {
+      "skill_id": "jenkins",
+      "name": "Jenkins",
+      "aliases": []
+    },
+    {
+      "skill_id": "cicd",
+      "name": "CI/CD",
+      "aliases": []
+    },
+    {
+      "skill_id": "tcpip",
+      "name": "TCP/IP",
+      "aliases": []
+    },
+    {
+      "skill_id": "networking",
+      "name": "Networking",
+      "aliases": []
+    },
+    {
+      "skill_id": "etl",
+      "name": "ETL",
+      "aliases": []
+    },
+    {
+      "skill_id": "airflow",
+      "name": "Apache Airflow",
+      "aliases": [
+        "Airflow"
+      ]
+    },
+    {
+      "skill_id": "scikit",
+      "name": "scikit-learn",
+      "aliases": [
+        "sklearn"
+      ]
+    },
+    {
+      "skill_id": "tensorflow",
+      "name": "TensorFlow",
+      "aliases": []
+    },
+    {
+      "skill_id": "pytorch",
+      "name": "PyTorch",
+      "aliases": []
+    },
+    {
+      "skill_id": "nlp",
+      "name": "NLP",
+      "aliases": [
+        "Natural Language Processing"
+      ]
+    },
+    {
+      "skill_id": "ml",
+      "name": "Machine Learning",
+      "aliases": []
+    },
+    {
+      "skill_id": "scrum",
+      "name": "Scrum",
+      "aliases": []
+    },
+    {
+      "skill_id": "jira",
+      "name": "Jira",
+      "aliases": []
+    },
+    {
+      "skill_id": "siem",
+      "name": "Security Information and Event Management",
+      "aliases": [
+        "SIEM"
+      ]
+    },
+    {
+      "skill_id": "iam",
+      "name": "Identity and Access Management",
+      "aliases": [
+        "IAM"
+      ]
+    },
+    {
+      "skill_id": "firewall",
+      "name": "Firewall",
+      "aliases": [
+        "Firewalls"
+      ]
+    },
+    {
+      "skill_id": "dns",
+      "name": "DNS",
+      "aliases": [
+        "Domain Name System"
+      ]
+    },
+    {
+      "skill_id": "wireshark",
+      "name": "Wireshark",
+      "aliases": []
+    },
+    {
+      "skill_id": "postman",
+      "name": "Postman",
+      "aliases": []
+    }
+  ]
+}

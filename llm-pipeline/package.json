@@ -1,0 +1,21 @@
+{
+  "name": "llm-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "taxonomy:check": "node src/cli.mjs taxonomy-check",
+    "run:offline": "node src/cli.mjs run-offline",
+    "evaluate": "node src/cli.mjs evaluate",
+    "evaluate:holdout": "node src/cli.mjs evaluate-holdout",
+    "db:migrate": "node src/cli.mjs db-migrate",
+    "run:db": "node src/cli.mjs run-db",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "pg": "8.13.1"
+  }
+}

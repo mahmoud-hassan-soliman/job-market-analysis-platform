@@ -1,0 +1,25 @@
+{
+  "schema": "JobsV1",
+  "jobs": [
+    {
+      "job_id": "demo-01",
+      "title": "Backend engineer",
+      "description": "Python and SQL. Maintain PostgreSQL and Docker services."
+    },
+    {
+      "job_id": "demo-02",
+      "title": "Operations assistant",
+      "description": "Help the team organize schedules."
+    },
+    {
+      "job_id": "demo-03",
+      "title": "Unfilled posting",
+      "description": null
+    },
+    {
+      "job_id": "demo-04",
+      "title": "Web developer",
+      "description": "🌍 مرحبا. Build with Node.js, React and TypeScript."
+    }
+  ]
+}

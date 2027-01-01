@@ -1,0 +1,21 @@
+{
+  "schema": "HoldoutReviewV1",
+  "snapshot_id": null,
+  "taxonomy_version": "gp2-skills-v2",
+  "reviewer_1": null,
+  "reviewer_2": null,
+  "second_reviewer_job_ids": [],
+  "jobs": [
+    {
+      "job_id": null,
+      "description_hash": null,
+      "source": null,
+      "country": null,
+      "role": null,
+      "reviewer_1_skill_ids": null,
+      "reviewer_2_skill_ids": null,
+      "adjudicated_skill_ids": null,
+      "disagreement_resolution": null
+    }
+  ]
+}
