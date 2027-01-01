@@ -1,0 +1,35 @@
+{
+  "version": "gp2-skills-v1",
+  "skills": [
+    {
+      "skill_id": "python",
+      "name": "Python",
+      "aliases": ["Python 3", "CPython"]
+    },
+    {
+      "skill_id": "cplusplus",
+      "name": "C++",
+      "aliases": ["C Plus Plus"]
+    },
+    {
+      "skill_id": "dotnet",
+      "name": ".NET",
+      "aliases": ["DotNet", "dot net"]
+    },
+    {
+      "skill_id": "javascript",
+      "name": "JavaScript",
+      "aliases": ["JS", "ECMAScript"]
+    },
+    {
+      "skill_id": "sql",
+      "name": "SQL",
+      "aliases": ["PostgreSQL", "Postgres"]
+    },
+    {
+      "skill_id": "arabic",
+      "name": "العربية",
+      "aliases": ["اللغة العربية"]
+    }
+  ]
+}

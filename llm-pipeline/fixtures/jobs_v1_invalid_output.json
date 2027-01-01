@@ -1,0 +1,10 @@
+{
+  "schema": "JobsV1",
+  "jobs": [
+    {
+      "job_id": "GP2-INVALID-OUTPUT",
+      "title": "Fixture for invalid extractor output",
+      "description": "Python is used in this role."
+    }
+  ]
+}

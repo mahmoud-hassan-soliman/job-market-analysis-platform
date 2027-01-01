@@ -1,0 +1,7 @@
+node_modules/
+results.json
+evaluation/predictions.*.json
+*.log
+private/
+.env
+.env.*
