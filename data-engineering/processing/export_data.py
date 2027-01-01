@@ -9,7 +9,7 @@ COLS = ["job_id", "job_key", "source", "source_job_id", "raw_ref", "title", "com
         "location_raw", "location_city", "country", "is_remote", "employment_type", "salary_min", "salary_max",
         "salary_period", "apply_link", "publisher", "source_skills", "career_level", "experience_years_min",
         "role", "is_tech", "class_basis", "search_role", "search_category", "is_valid_for_analysis",
-        "review_candidate_of", "review_reason"]
+        "review_candidate_of", "review_reason", "posted_at_note", "class_rule_version"]
 
 
 def raw_record(ref):
@@ -60,6 +60,8 @@ def main():
         "by_source": dict(C(r["source"] for r in rows)),
         "is_tech": dict(C(r["is_tech"] for r in rows)),
         "is_tech_by_country": {c: dict(C(r["is_tech"] for r in rows if r["country"] == c)) for c in countries},
+        "posted_at_note": dict(C(r["posted_at_note"] or "not_recorded" for r in rows)),
+        "class_rule_version": dict(C(r["class_rule_version"] or "not_recorded" for r in rows)),
         "is_tech_by_basis": dict(C(f"{r['is_tech']}/{r['class_basis']}" for r in rows)),
     }
     json.dump(counts, open(out / "counts.json", "w"), indent=2)
