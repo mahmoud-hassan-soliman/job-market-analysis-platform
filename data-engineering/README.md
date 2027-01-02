@@ -82,10 +82,20 @@ The 14-day freshness check is a warning in replay mode because a saved snapshot 
 
 ## Live collection (separate, spends credit)
 
-Only with `--go`. Needs `APIFY_TOKEN` in `.env` (never committed). Default sources: linkedin, wuzzuf.
-Before spending, the run prints the plan and the maximum cost at listed prices (default plan about $2.31);
-`--cap`, `--roles` and `--window` lower it. Each run appends its time, cap, counts and estimated cost
-to `data/pipeline_runs.jsonl`; Apify's own run IDs are in the Apify Console run history.
+Collection is never part of the replay. It needs `APIFY_TOKEN` in `.env` (never committed) and every command below is a dry run until `--go` is added.
+
+Budgeted collection (LinkedIn by country):
+
+    python -m ingestion.run_country --countries eg,sa,ae --cap 100 --window month --budget 5.33         # dry run: plan and estimated cost
+    python -m ingestion.run_country --countries eg,sa,ae --cap 100 --window month --budget 5.33 --go    # collects
+
+`--budget` is the total USD cap for all runs recorded in the spend ledger (`data/spend_ledger.jsonl`), not for one run; the default is 0.70. Defaults: `--countries sa,ae`, `--cap 100`, `--window pastMonth` (the December runs used `month`), `--roles` = the full role list.
+The ledger and the raw responses live in `data/` (not in git).
+
+`run_pipeline.py --go` (default sources linkedin and wuzzuf) prints the plan and the maximum cost at listed prices before it spends (default plan about $2.31; `--cap`, `--roles` and `--window` lower it),
+but it has no `--budget` guard and does not read the ledger. Use it only for small runs. Each run appends its time, cap, counts and estimated cost to `data/pipeline_runs.jsonl`; Apify's own run IDs are in the Apify Console run history.
+
+After a collection the data changes, so rebuild and export again (`python run_pipeline.py --skip-collect`, then `python -m processing.export_data`) and record the new counts.
 
 ## Migrations and recovery
 `python -m processing.migrate` applies `db/migrations/*.sql` once each, in order, and records the version, the git commit and the database in `schema_migrations`.
