@@ -70,14 +70,15 @@ md5(job_id), so the same 30 come out every time. `manifest.json` lists each file
 and record count, and each job with its job_id and original position. The dates in the manifest are
 raw file dates on disk, not scrape dates.
 
-    python -m processing.make_snapshot --verify --out data/snapshot/2026-12-22
-    docker compose exec db psql -U jobs -d jobmarket -c "CREATE DATABASE jobmarket_demo"
-    docker compose exec -T db psql -U jobs -d jobmarket_demo < db/schema.sql
-    POSTGRES_DB=jobmarket_demo python run_pipeline.py --skip-collect --raw-dir data/snapshot/2026-12-22/raw
+    bash scripts/replay_demo.sh          # fresh isolated database jobmarket_demo, snapshot data/snapshot/2026-12-22
+    bash scripts/acceptance_replay.sh    # same, then tampered copies (changed, missing, extra file) that must be rejected with the database unchanged
 
-Expected: 30 ingested, 30 stored, 0 exact duplicates, 0 rejected, exit code 0. Before any database write,
-the run verifies the manifest and stops on a missing, unlisted or modified file, a wrong record count or duplicate IDs. The 14-day freshness
-check is a warning in replay mode because a saved snapshot is old by design.
+The replay script needs only `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` in `.env` (no API token). It starts PostgreSQL, waits until it is ready, creates the demo database from `db/schema.sql`,
+verifies the snapshot manifest, applies the migrations, loads the snapshot twice (same IDs and count both times) and runs the tests, stopping at the first failure.
+
+Expected: 30 ingested, 30 stored, 0 exact duplicates, 0 rejected, exit code 0. Before any database write the run verifies the manifest and stops with a nonzero exit on a missing, unlisted or modified file,
+a wrong record count or duplicate IDs. The loader upserts, so replay only into an isolated database: an existing database keeps rows from other snapshots.
+The 14-day freshness check is a warning in replay mode because a saved snapshot is old by design.
 
 ## Live collection (separate, spends credit)
 
