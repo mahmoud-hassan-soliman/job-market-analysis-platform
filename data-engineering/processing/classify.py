@@ -9,12 +9,13 @@ def rx(words):
 
 
 TECH_RX = {k: rx(v) for k, v in {
-    "data_ai": [r"data (?:engineer|scientist|analyst|architect)", r"machine learning", r"ml", r"ai",
+    "data_ai": [r"data (?:engineer(?:ing)?|scientist|science|analyst|architect)", r"machine learning", r"ml", r"ai",
                 r"artificial intelligence", r"bi", r"business intelligence", r"analytics engineer", r"nlp", r"llm"],
     "devops_cloud": [r"devops", r"sre", r"site reliability", r"cloud", r"platform engineer", r"kubernetes",
                      r"aws", r"azure", r"gcp"],
     "security": [r"security (?:engineer|analyst|architect|specialist)", r"cyber\w*", r"soc analyst",
-                 r"penetration", r"infosec"],
+                 r"penetration", r"infosec", r"network security", r"information security", r"it security",
+                 r"cloud security", r"application security", r"appsec"],
     "qa": [r"qa", r"quality assurance", r"test(?:er| engineer| automation)", r"sdet"],
     "software": [r"software", r"developer", r"programmer", r"full[- ]?stack", r"front[- ]?end", r"back[- ]?end",
                  r"android", r"ios", r"flutter", r"react", r"node(?:\.?js)?", r"java", r"javascript",
@@ -33,7 +34,7 @@ NON_RX = {k: rx(v) for k, v in {
     "hr_recruiting": [r"hr", r"human resources", r"recruit\w*", r"talent acquisition", r"people (?:partner|operations)", r"personnel", r"global mobility", r"people (?:&|and) culture", r"employee relations", r"compensation", r"talent", r"legal", r"lawyer", r"paralegal", r"compliance"],
     "other_nontech": [r"mechanical", r"civil", r"structur\w*", r"chemical", r"petroleum", r"electrical",
                       r"nurse", r"physician", r"doctor", r"pharmac\w*", r"teacher", r"driver", r"chef",
-                      r"cashier", r"warehouse", r"logistics", r"supply chain", r"skin care", r"clinic\w*"],
+                      r"cashier", r"warehouse", r"logistics", r"supply chain", r"skin care", r"clinic\w*", r"security guard", r"guard"],
 }.items()}
 
 DESC_RX = rx([r"python", r"sql", r"java", r"javascript", r"typescript", r"react(?:js|\.js| native)", r"angular", r"vue(?:js|\.js)?",
@@ -56,19 +57,54 @@ DESC_NON = {k: rx(v) for k, v in {
 }.items()}
 
 
-RULE_VERSION = "2026-12-22.1"   # change this whenever any pattern or threshold above changes
+# Broad title words (QA, infrastructure) can mean software/cloud work or construction and utilities: the description decides.
+BROAD_RX = rx([r"qa", r"quality assurance", r"infrastructure"])
+# Words that name a construction or utilities context. Alone they make a title non-tech; next to a specific IT phrase they only name the industry.
+DOMAIN_RX = rx([r"construction", r"plumbing", r"fit[- ]?out", r"hvac", r"drainage", r"sewage"])
+CON_DESC = rx([r"construction", r"contracting", r"contractors?", r"fit[- ]?out", r"civil", r"plumbing", r"sewage", r"drainage",
+               r"water supply", r"hvac", r"boq", r"bill of quantities", r"mep", r"concrete", r"site (?:supervision|engineer\w*)",
+               r"building works"])
+IT_EXTRA = rx([r"software", r"test automation", r"selenium", r"cloud", r"servers?", r"routers?", r"network (?:security|devices|engineer\w*)", r"firewalls?",
+               r"databases?", r"it systems?", r"information systems?", r"cisco", r"palo alto", r"fortigate"])
+
+
+def evidence(desc):
+    """(distinct construction terms, distinct IT terms) in the description."""
+    con = {m.group(0).lower() for m in CON_DESC.finditer(desc or "")}
+    it = {m.group(0).lower() for p in (DESC_RX, IT_EXTRA) for m in p.finditer(desc or "")}
+    return len(con), len(it)
+
+
+RULE_VERSION = "2027-01-02.1"   # change this whenever any pattern or threshold above changes
+# 2027-01-02.1: "data engineering" and network/information security phrases are tech; guards are non-tech; a title whose only tech words
+# are broad (QA, infrastructure) is decided by the duties (basis title_description); construction words alone give non_tech.
 
 
 def classify(title, desc):
     t = title or ""
     tech = [k for k, p in TECH_RX.items() if p.search(t)]
+    strong = [k for k, p in TECH_RX.items() if p.search(BROAD_RX.sub(" ", t))]   # tech words other than the broad ones
     non = [k for k, p in NON_RX.items() if p.search(t)]
+    domain = bool(DOMAIN_RX.search(t))
+    if tech and not strong and not non:
+        con, it = evidence(desc)
+        if domain:
+            if it >= 2 and it >= 2 * con:
+                return tech[0], "tech", "title_description"               # IT duties clearly dominate (IT role at a construction firm)
+            if it < 2 or con >= 2 * it:
+                return "other_nontech", "non_tech", "title_description"   # construction duties dominate, or no IT duties
+            return "ambiguous", "unknown", "title_conflict"               # comparable evidence for both: unresolved
+        if con >= 2 and con >= 2 * it:
+            return "other_nontech", "non_tech", "title_description"       # e.g. a QA title with construction duties
+        return tech[0], "tech", "title"
     if tech and non:
         return "ambiguous", "unknown", "title_conflict"
     if tech:
-        return tech[0], "tech", "title"
+        return tech[0], "tech", "title"    # includes a specific IT role that names a construction context
     if non:
         return non[0], "non_tech", "title"
+    if domain:
+        return "other_nontech", "non_tech", "title"
     hits = {m.group(0).lower() for m in DESC_RX.finditer(desc or "")}
     if len(hits) >= 4:
         return "tech_other", "tech", "description"

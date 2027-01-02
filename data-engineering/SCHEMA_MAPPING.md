@@ -52,6 +52,6 @@ Every rejected row is counted by code in the run report; nothing is dropped sile
 
 ## Classification (`is_tech`: tech, non_tech, unknown) and its rationale
 Rules live in `processing/classify.py`; the version is `RULE_VERSION`, stored per row in `class_rule_version`. `class_basis` says why:
-`title` (title matches only tech patterns, or only non-tech patterns), `title_conflict` (both match, result unknown), `description` (title neutral, 4 or more distinct tech terms),
+`title` (title matches only tech patterns, or only non-tech patterns), `title_conflict` (both match, result unknown), `title_description` (the only tech words in the title are broad ones such as QA or infrastructure, so the duties decide: construction or utility duties give non_tech, IT duties give tech, both give title_conflict), `description` (title neutral, 4 or more distinct tech terms),
 `description_no_tech_terms` (title neutral, long description with at most 1 tech term, result non_tech), `insufficient_info` (unknown).
 The search keyword is never used. These are rules, not a trained model, and they have not been checked against a labeled sample.
